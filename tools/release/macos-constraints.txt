@@ -1,0 +1,17 @@
+# Preserve the macOS 13 wheel baseline used by the desktop build.
+av==15.1.0
+cffi==2.0.0
+cryptography==50.0.2
+Pillow==11.3.0
+pycparser==2.23
+pyobjc-core==11.1
+pyobjc-framework-ApplicationServices==11.1
+pyobjc-framework-Cocoa==11.1
+pyobjc-framework-CoreMedia==11.1
+pyobjc-framework-CoreText==11.1
+pyobjc-framework-Quartz==11.1
+pyobjc-framework-ScreenCaptureKit==11.1
+PySide6-Essentials==6.10.3
+shiboken6==6.10.3
+typing_extensions==4.16.0
+zstandard==0.25.0
