@@ -22,10 +22,18 @@ def download(wheel, directory):
     curl = (Path(os.environ["SystemRoot"]) / "System32" / "curl.exe"
             if sys.platform == "win32" else "/usr/bin/curl")
     print(f"Downloading {name}", flush=True)
-    subprocess.run([str(curl), "--fail", "--silent", "--show-error", "--location",
-                    "--proto", "=https", "--proto-redir", "=https", "--retry", "3",
-                    "--connect-timeout", "20", "--max-time", "900",
-                    "--output", str(dest), wheel["url"]], check=True)
+    command = [str(curl), "--fail", "--silent", "--show-error", "--location",
+               "--proto", "=https", "--proto-redir", "=https", "--http1.1",
+               "--connect-timeout", "20", "--max-time", "360",
+               "--speed-time", "45", "--speed-limit", "1024",
+               "--continue-at", "-", "--output", str(dest), wheel["url"]]
+    for attempt in range(5):
+        result = subprocess.run(command)
+        if result.returncode == 0:
+            break
+        if attempt == 4 or result.returncode not in {5, 6, 7, 18, 28, 35, 52, 55, 56}:
+            result.check_returncode()
+        print(f"Retrying {name} from the last received byte", flush=True)
     with dest.open("rb") as file:
         if hashlib.file_digest(file, "sha256").hexdigest() != wheel["sha256"]:
             raise ValueError(f"SHA-256 mismatch: {name}")
