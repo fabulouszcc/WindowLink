@@ -1,6 +1,12 @@
 # 第三方组件与发布记录
 
-WindowLink 的原创源码和构建脚本采用 [GPL-3.0-or-later](LICENSE)。本页记录 WindowLink 0.1.1 本地测试安装包里实际包含的主要组件及其已核对来源。两个安装包的第三方对应源码和声明仍待整理。
+WindowLink 的原创源码和构建脚本采用 [GPL-3.0-or-later](LICENSE)。
+
+## 0.1.1 联网预览版
+
+DMG 和 EXE 包含 WindowLink 程序、原生启动器、安装脚本和许可证。Windows 安装器使用 NSIS 3.11 的 zlib 压缩，随程序提供 NSIS 的 COPYING。macOS 首次启动从 Astral 的 python-build-standalone 发行页下载 CPython。Windows 安装期间从 python.org 下载嵌入式 CPython。两个平台都从 PyPI 下载原始 wheel，使用前校验锁定的 SHA-256。下载后的依赖保留上游文件和许可。各平台的下载地址和摘要见 [macOS 清单](tools/release/online/macos-arm64.json) 和 [Windows 清单](tools/release/online/windows-x64.json)。
+
+以下记录针对此前单独制作的本地离线测试包。
 
 ## 视频组件
 

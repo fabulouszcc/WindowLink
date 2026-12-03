@@ -4,6 +4,10 @@ Mac 和 Windows 局域网窗口远控试用版。两台电脑运行同一个程�
 
 ## 安装
 
+**安装联网预览版**　从 [GitHub Releases](https://github.com/fabulouszcc/WindowLink/releases) 下载对应系统的安装包。Windows x64 运行 EXE，在安装期间保持联网。macOS 13 或更高版本的 Apple 芯片 Mac 打开 DMG，将 WindowLink 拖入「应用程序」，首次启动时选择「下载安装」。两端均自动获取并校验运行环境，完成后可离线进行局域网远控。Windows 需要系统自带的 curl.exe（Windows 10 1803 起提供）。预览版尚无 Windows 发布者签名或 Apple 公证。
+
+### 从源码运行
+
 推荐 Python 3.11 或更高版本。macOS 也可使用系统 Python 3.9。使用 macOS 13+ 或 Windows 10/11 的图形桌面。
 
 macOS
@@ -69,6 +73,7 @@ macOS 14 及以上使用 ScreenCaptureKit 持续采集最新帧，macOS 13 使�
 - 运行 `python -m unittest discover -s tests -v` 验证配对、撤销、剪贴板授权和串流协议。GitHub Actions 在 macOS 和 Windows 上运行同一组测试。
 - Windows 使用安装了依赖的 x64 虚拟环境运行 `python tools/release/build_windows.py <makensis.exe> <输出.exe>`。
 - macOS 使用装有依赖的独立 ARM64 Python 运行 `python tools/release/build_macos.py <独立 Python 目录> <输出.dmg>`。安装依赖时用 `-c tools/release/macos-constraints.txt` 保留 macOS 13 的依赖版本。
+- 联网版使用 `python tools/release/build_macos.py --online <输出.dmg>` 或 `python tools/release/build_windows.py --online <NSIS 3.11 的 makensis.exe> <输出.exe>`。固定下载清单位于 `tools/release/online`。
 
 打包脚本会检查待发布文件中的本机路径和常见凭据标记。第三方依赖版本、构建来源和安装包发布状态见 [第三方组件与发布记录](THIRD_PARTY_NOTICES.md)。
 

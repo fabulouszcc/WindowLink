@@ -110,6 +110,18 @@ def windows_staging_file(destination):
         path.unlink(missing_ok=True)
 
 
+def compile_windows_launcher(output, platform):
+    frameworks = Path(os.environ["WINDIR"]) / "Microsoft.NET"
+    compiler = next((path for folder in ("Framework64", "Framework")
+                     if (path := frameworks / folder / "v4.0.30319" / "csc.exe").is_file()), None)
+    if compiler is None:
+        raise RuntimeError("找不到 Windows 自带的 .NET Framework C# 编译器")
+    subprocess.run([str(compiler), "/nologo", "/target:winexe", f"/platform:{platform}",
+                    "/optimize+", "/reference:System.Windows.Forms.dll", f"/out:{output}",
+                    f"/win32icon:{ASSETS / 'windowlink.ico'}",
+                    str(PROJECT / "windowlink" / "windows_launcher.cs")], check=True)
+
+
 def build_windows_launcher(project=PROJECT, portable=False):
     scripts = project / ".venv" / "Scripts"
     python = scripts / "pythonw.exe"
@@ -120,18 +132,10 @@ def build_windows_launcher(project=PROJECT, portable=False):
     if not dll.is_file():
         raise RuntimeError(f"找不到当前 Python 的动态库：{dll}")
     platform = {"win-amd64": "x64", "win32": "x86"}.get(sysconfig.get_platform(), "anycpu")
-    frameworks = Path(os.environ["WINDIR"]) / "Microsoft.NET"
-    compiler = next((path for folder in ("Framework64", "Framework")
-                     if (path := frameworks / folder / "v4.0.30319" / "csc.exe").is_file()), None)
-    if compiler is None:
-        raise RuntimeError("找不到 Windows 自带的 .NET Framework C# 编译器")
     launcher = scripts / "WindowLink.exe"
     runtime = scripts / "WindowLink.python"
     with windows_staging_file(launcher) as staged, windows_staging_file(runtime) as staged_runtime:
-        subprocess.run([str(compiler), "/nologo", "/target:winexe", f"/platform:{platform}",
-                        "/optimize+", "/reference:System.Windows.Forms.dll", f"/out:{staged}",
-                        f"/win32icon:{ASSETS / 'windowlink.ico'}",
-                        str(PROJECT / "windowlink" / "windows_launcher.cs")], check=True)
+        compile_windows_launcher(staged, platform)
         staged_runtime.write_text(dll.name if portable else str(dll), encoding="utf-8")
         staged.replace(launcher)
         staged_runtime.replace(runtime)

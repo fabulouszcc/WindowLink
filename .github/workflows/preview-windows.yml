@@ -1,0 +1,57 @@
+name: Verify Windows preview installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/preview-windows.yml
+      - tools/release/**
+      - windowlink/**
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Build online installer
+        shell: powershell
+        run: |
+          choco install nsis --version=3.11 --yes --no-progress
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          python tools/release/build_windows.py --online $nsis dist/WindowLink-0.1.1-preview.1-Windows-x64-Setup.exe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Install, check runtime and shortcuts, then uninstall
+        shell: powershell
+        run: |
+          $target = Join-Path $env:RUNNER_TEMP 'WindowLink preview'
+          $setup = Convert-Path dist/WindowLink-0.1.1-preview.1-Windows-x64-Setup.exe
+          $result = Start-Process -FilePath $setup -ArgumentList "/S /D=$target" -PassThru -Wait
+          if ($result.ExitCode) { throw "Installer exited with $($result.ExitCode)" }
+          $runtime = Join-Path $target '.venv\Scripts'
+          $result = Start-Process -FilePath (Join-Path $runtime 'WindowLink.exe') -ArgumentList '--check-runtime' -PassThru -Wait
+          if ($result.ExitCode) { throw "Launcher exited with $($result.ExitCode)" }
+          Push-Location $target
+          try {
+            & (Join-Path $runtime 'python.exe') -I -B -c "import av; from PySide6.QtWidgets import QApplication, QWidget; app = QApplication([]); window = QWidget(); assert window.winId(); assert av.Codec('h264', 'r')"
+            if ($LASTEXITCODE) { throw 'Qt or H.264 smoke test failed' }
+          } finally { Pop-Location }
+          foreach ($folder in @('DesktopDirectory', 'Programs')) {
+            $link = Join-Path ([Environment]::GetFolderPath($folder)) 'WindowLink.lnk'
+            if (!(Test-Path -LiteralPath $link)) { throw "Missing shortcut in $folder" }
+          }
+          $result = Start-Process -FilePath (Join-Path $target 'Uninstall.exe') -ArgumentList '/S' -PassThru -Wait
+          if ($result.ExitCode -or (Test-Path $runtime)) { throw 'Uninstall failed' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WindowLink-Windows-preview
+          path: dist/*-Setup.exe
+          if-no-files-found: error

@@ -1,6 +1,10 @@
 Unicode true
 RequestExecutionLevel user
+!ifdef ONLINE
+SetCompressor /SOLID zlib
+!else
 SetCompressor /SOLID lzma
+!endif
 
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
@@ -56,6 +60,24 @@ Section
 
     SetOutPath "$INSTDIR\.windowlink-update\new"
     File /r "${PAYLOAD}\*"
+!ifdef ONLINE
+    InitPluginsDir
+    SetOutPath "$PLUGINSDIR\online"
+    File "${ONLINE}\prepare-windows.ps1"
+    File "${ONLINE}\windows-x64.json"
+    File "${ONLINE}\install_wheels.py"
+    DetailPrint "正在从 Python 官方及 PyPI 下载并校验运行环境…"
+    nsExec::ExecToLog '"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$OUTDIR\prepare-windows.ps1" -Stage "$INSTDIR\.windowlink-update\new"'
+    Pop $0
+    ${If} $0 != 0
+        SetOutPath "$INSTDIR"
+        RMDir /r "$INSTDIR\.windowlink-update"
+        MessageBox MB_ICONSTOP "下载或验证运行环境失败。请检查网络并重试，详情见安装日志。" /SD IDOK
+        SetErrorLevel 2
+        Abort
+    ${EndIf}
+    SetOutPath "$INSTDIR\.windowlink-update\new"
+!endif
     ExecWait '"$OUTDIR\.venv\Scripts\WindowLink.exe" --check-runtime' $0
     SetOutPath "$INSTDIR"
     ${If} $0 != 0
